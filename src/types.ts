@@ -6,6 +6,7 @@ type PostBase = {
   author: string
   reactions: Record<string, number>
   mine: string[]
+  own?: boolean
 }
 
 export type ThoughtPost = PostBase & {
@@ -38,6 +39,7 @@ export type Story = {
   slides: Slide[]
   seen: boolean
   pinned?: boolean
+  own?: boolean
 }
 
 export type ComposerKind = 'thought' | 'meme' | 'story'

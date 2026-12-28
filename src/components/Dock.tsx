@@ -18,7 +18,7 @@ export function Dock({ onCreate }: { onCreate: (k: ComposerKind) => void }) {
       initial={{ y: 120 }}
       animate={{ y: 0 }}
       transition={{ type: 'spring', stiffness: 140, damping: 18, delay: 0.4 }}
-      className="glass fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-1/2 z-40 flex -translate-x-1/2 items-center gap-1.5 rounded-full p-1.5 shadow-[0_20px_60px_rgb(0_0_0/.6)]"
+      className="glass fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-1/2 z-40 flex max-w-[calc(100vw-1rem)] -translate-x-1/2 items-center gap-1 rounded-full p-1.5 sm:gap-1.5 shadow-[0_20px_60px_rgb(0_0_0/.6)]"
     >
       {ITEMS.map(({ kind, label, key, Icon }) => (
         <motion.button
@@ -26,17 +26,17 @@ export function Dock({ onCreate }: { onCreate: (k: ComposerKind) => void }) {
           whileHover={{ y: -6, scale: 1.06 }}
           whileTap={{ scale: 0.9 }}
           onClick={() => onCreate(kind)}
-          className="group flex items-center gap-2 rounded-full bg-white/10 px-4 py-3 text-sm font-bold transition-colors hover:bg-accent hover:text-black"
+          className="group flex items-center gap-2 rounded-full bg-white/10 px-3 py-3 text-sm sm:px-4 font-bold transition-colors hover:bg-accent hover:text-black"
         >
           <Icon className="h-4 w-4" />
-          <span>{label}</span>
+          <span className="max-[500px]:sr-only">{label}</span>
           <kbd className="hidden rounded bg-black/30 px-1.5 font-mono text-[10px] text-white/60 group-hover:text-black/60 sm:inline">
             {key}
           </kbd>
         </motion.button>
       ))}
       <span className="mx-1 h-6 w-px bg-white/15" />
-      <div className="flex gap-1.5 pr-2.5">
+      <div className="flex gap-1.5 pr-2">
         {VIBES.map((v) => (
           <button
             key={v.id}

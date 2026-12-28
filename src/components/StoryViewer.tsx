@@ -13,8 +13,8 @@ export function StoryViewer({ stories, startId, onClose }: { stories: Story[]; s
   const [si, setSi] = useState(() => Math.max(0, stories.findIndex((s) => s.id === startId)))
   const [i, setI] = useState(0)
   const paused = useRef(false)
+  const hold = useRef({ at: 0, long: false })
   const bar = useRef<HTMLDivElement>(null)
-  const handle = useStore((s) => s.handle)
   const markSeen = useStore((s) => s.markSeen)
   const removeStory = useStore((s) => s.removeStory)
   const story = stories[si]
@@ -80,15 +80,21 @@ export function StoryViewer({ stories, startId, onClose }: { stories: Story[]; s
         exit={{ scale: 0.8, opacity: 0 }}
         transition={{ type: 'spring', stiffness: 180, damping: 22 }}
         style={{ transformPerspective: 1200 }}
-        className="relative aspect-[9/16] h-[min(92dvh,calc(100vw*16/9))] overflow-hidden rounded-[36px] shadow-[0_40px_120px_rgb(0_0_0/.7)] select-none"
+        className="relative aspect-[9/16] h-[min(92dvh,calc((100vw-1.5rem)*16/9))] overflow-hidden rounded-[36px] shadow-[0_40px_120px_rgb(0_0_0/.7)] select-none"
         onClick={(e) => e.stopPropagation()}
-        onPointerDown={() => (paused.current = true)}
-        onPointerUp={() => (paused.current = false)}
+        onPointerDown={() => {
+          paused.current = true
+          hold.current = { at: performance.now(), long: false }
+        }}
+        onPointerUp={() => {
+          paused.current = false
+          hold.current.long = performance.now() - hold.current.at > 250
+        }}
         onPointerLeave={() => (paused.current = false)}
       >
         <SlideView key={slide.id} slide={slide} className="h-full w-full" />
-        <button className="absolute inset-y-0 left-0 w-1/3 cursor-w-resize" aria-label="Previous" onClick={() => go(-1)} />
-        <button className="absolute inset-y-0 right-0 w-2/3 cursor-e-resize" aria-label="Next" onClick={() => go(1)} />
+        <button className="absolute inset-y-0 left-0 w-1/3 cursor-w-resize" aria-label="Previous" onClick={(e) => (e.detail && hold.current.long) || go(-1)} />
+        <button className="absolute inset-y-0 right-0 w-2/3 cursor-e-resize" aria-label="Next" onClick={(e) => (e.detail && hold.current.long) || go(1)} />
         <div className="pointer-events-none absolute inset-x-0 top-0 bg-gradient-to-b from-black/60 to-transparent p-4 pb-10">
           <div className="flex gap-1">
             {story.slides.map((s, n) => (
@@ -106,7 +112,7 @@ export function StoryViewer({ stories, startId, onClose }: { stories: Story[]; s
             <span className="text-sm font-bold">@{story.author}</span>
             <span className="font-mono text-xs text-white/70">{timeAgo(story.createdAt)}</span>
             <span className="flex-1" />
-            {story.author === handle && !story.pinned && (
+            {story.own && (
               <button
                 className="pointer-events-auto rounded-full bg-black/40 p-2"
                 aria-label="Delete story"

@@ -17,7 +17,9 @@ export function StoryEditor({ onDone }: { onDone: () => void }) {
   const [i, setI] = useState(0)
   const slide = slides[i]
   const patch = (p: Partial<Slide>) => setSlides((s) => s.map((x, n) => (n === i ? { ...x, ...p } : x)))
-  const filled = slides.filter((s) => s.text.trim() || s.emoji || s.image)
+  const [picked, setPicked] = useState<string[]>([])
+  const hasContent = (s: Slide) => Boolean(s.text.trim() || s.image)
+  const filled = slides.filter((s) => hasContent(s) || (s.emoji && picked.includes(s.id)))
 
   return (
     <div className="grid gap-6 md:grid-cols-[auto_1fr]">
@@ -71,7 +73,10 @@ export function StoryEditor({ onDone }: { onDone: () => void }) {
               <button
                 key={e}
                 aria-label={e ? `Emoji ${e}` : 'No emoji'}
-                onClick={() => patch({ emoji: e })}
+                onClick={() => {
+                  patch({ emoji: e })
+                  setPicked((p) => [...p, slide.id])
+                }}
                 className={`grid h-10 w-10 place-items-center rounded-xl text-xl transition hover:scale-110 ${slide.emoji === e ? 'bg-accent' : 'bg-white/5'}`}
               >
                 {e || <span className="text-xs text-white/50">∅</span>}
@@ -120,7 +125,7 @@ export function StoryEditor({ onDone }: { onDone: () => void }) {
             <Trash2 className="h-4 w-4" /> Delete slide
           </button>
           <PostButton
-            disabled={!filled.length}
+            disabled={!slides.some(hasContent)}
             onClick={() => {
               addStory(filled)
               onDone()
