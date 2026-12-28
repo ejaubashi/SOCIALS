@@ -51,11 +51,23 @@ function Charge({ post, sigil }: { post: Post; sigil: string }) {
       whileTap={{ scale: 1.25 }}
       aria-label={`${name}: ${given ? 'take back' : 'hold to charge'}`}
       aria-pressed={!!given}
+      // Enter and Space charge for as long as they are held; their native click is suppressed.
       onKeyDown={(e) => {
-        if (!e.repeat) start.current = performance.now()
+        if (e.key !== 'Enter' && e.key !== ' ') return
+        e.preventDefault()
+        if (e.repeat) return
+        start.current = performance.now()
+        if (!given) e.currentTarget.classList.add('charging')
+      }}
+      onKeyUp={(e) => {
+        if ((e.key !== 'Enter' && e.key !== ' ') || !start.current) return
+        e.preventDefault()
+        e.currentTarget.classList.remove('charging')
+        fire(e.currentTarget, performance.now() - start.current)
+        start.current = 0
       }}
       onPointerDown={(e) => {
-        // Motion synthesises pointer events for keyboard taps; those are handled by onClick.
+        // Motion synthesises pointer events for keyboard taps; the key handlers cover those.
         if (!e.isTrusted || e.button !== 0) return
         down.current = true
         start.current = performance.now()
@@ -66,18 +78,13 @@ function Charge({ post, sigil }: { post: Post; sigil: string }) {
         e.currentTarget.classList.remove('charging')
         if (down.current) fire(e.currentTarget, performance.now() - start.current)
         down.current = false
-        start.current = 0
       }}
       onPointerCancel={(e) => {
         e.currentTarget.classList.remove('charging')
         down.current = false
       }}
-      onClick={(e) => {
-        if (e.detail !== 0) return
-        // No keydown before the click means it came from assistive tech: count it as a tap.
-        fire(e.currentTarget, start.current ? performance.now() - start.current : 0)
-        start.current = 0
-      }}
+      // Only assistive tech reaches this: pointer and keyboard are handled above.
+      onClick={(e) => e.detail === 0 && fire(e.currentTarget, 0)}
       onContextMenu={(e) => e.preventDefault()}
       className={`charge relative flex touch-none items-center gap-1 overflow-hidden rounded-full border px-2.5 py-1.5 text-sm transition select-none ${
         given ? 'border-accent bg-accent text-black' : 'border-white/10 bg-white/5 hover:border-white/40'
