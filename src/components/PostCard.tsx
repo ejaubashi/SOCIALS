@@ -26,6 +26,7 @@ function Charge({ post, sigil }: { post: Post; sigil: string }) {
   const sound = useStore((s) => s.sound)
   const start = useRef(0)
   const down = useRef(false)
+  const keyAt = useRef(0)
   const given = post.mine[sigil] ?? 0
   const n = post.reactions[sigil] ?? 0
   const name = sigilOf(sigil)!.name
@@ -56,15 +57,15 @@ function Charge({ post, sigil }: { post: Post; sigil: string }) {
         if (e.key !== 'Enter' && e.key !== ' ') return
         e.preventDefault()
         if (e.repeat) return
-        start.current = performance.now()
+        keyAt.current = performance.now()
         if (!given) e.currentTarget.classList.add('charging')
       }}
       onKeyUp={(e) => {
-        if ((e.key !== 'Enter' && e.key !== ' ') || !start.current) return
+        if ((e.key !== 'Enter' && e.key !== ' ') || !keyAt.current) return
         e.preventDefault()
         e.currentTarget.classList.remove('charging')
-        fire(e.currentTarget, performance.now() - start.current)
-        start.current = 0
+        fire(e.currentTarget, performance.now() - keyAt.current)
+        keyAt.current = 0
       }}
       onPointerDown={(e) => {
         // Motion synthesises pointer events for keyboard taps; the key handlers cover those.
