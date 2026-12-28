@@ -1,51 +1,51 @@
-import { del, get, set } from "idb-keyval";
-import { create } from "zustand";
-import { createJSONStorage, persist } from "zustand/middleware";
-import { uid } from "./lib/palette";
-import type { GhostOp, Post, Slide, Story } from "./types";
+import { del, get, set } from 'idb-keyval'
+import { create } from 'zustand'
+import { createJSONStorage, persist } from 'zustand/middleware'
+import { uid } from './lib/palette'
+import type { GhostOp, Post, Slide, Story } from './types'
 
-const DAY = 86_400_000;
+const DAY = 86_400_000
 
 export type NewPost = { parents?: string[] } & (
   | {
-      kind: "thought";
-      text: string;
-      mood: string;
-      font: "display" | "serif" | "mono";
-      blend?: string;
-      ghost?: GhostOp[];
+      kind: 'thought'
+      text: string
+      mood: string
+      font: 'display' | 'serif' | 'mono'
+      blend?: string
+      ghost?: GhostOp[]
     }
-  | { kind: "meme"; image: string; caption: string }
-);
+  | { kind: 'meme'; image: string; caption: string }
+)
 
 type State = {
-  handle: string;
-  vibe: string;
-  sound: boolean;
-  seeded: boolean;
-  posts: Post[];
-  stories: Story[];
-  setHandle: (h: string) => void;
-  setVibe: (v: string) => void;
-  setSound: (on: boolean) => void;
-  addPost: (p: NewPost) => void;
-  removePost: (id: string) => void;
-  react: (id: string, sigil: string, amount: number) => void;
-  addStory: (slides: Slide[]) => void;
-  removeStory: (id: string) => void;
-  markSeen: (id: string) => void;
-  seed: (posts: Post[], stories: Story[]) => void;
-};
+  handle: string
+  vibe: string
+  sound: boolean
+  seeded: boolean
+  posts: Post[]
+  stories: Story[]
+  setHandle: (h: string) => void
+  setVibe: (v: string) => void
+  setSound: (on: boolean) => void
+  addPost: (p: NewPost) => void
+  removePost: (id: string) => void
+  react: (id: string, sigil: string, amount: number) => void
+  addStory: (slides: Slide[]) => void
+  removeStory: (id: string) => void
+  markSeen: (id: string) => void
+  seed: (posts: Post[], stories: Story[]) => void
+}
 
-const ADJ = ["neon", "feral", "lucid", "turbo", "velvet", "glitch", "cosmic"];
-const NOUN = ["fox", "moth", "koi", "lynx", "orca", "wasp", "raven"];
-const pick = (a: string[]) => a[Math.floor(Math.random() * a.length)];
+const ADJ = ['neon', 'feral', 'lucid', 'turbo', 'velvet', 'glitch', 'cosmic']
+const NOUN = ['fox', 'moth', 'koi', 'lynx', 'orca', 'wasp', 'raven']
+const pick = (a: string[]) => a[Math.floor(Math.random() * a.length)]
 
 export const useStore = create<State>()(
   persist(
     (set) => ({
       handle: `${pick(ADJ)}_${pick(NOUN)}_${Math.floor(10 + Math.random() * 90)}`,
-      vibe: "acid",
+      vibe: 'acid',
       sound: false,
       seeded: false,
       posts: [],
@@ -60,7 +60,7 @@ export const useStore = create<State>()(
               ...p,
               id: uid(),
               createdAt: Date.now(),
-              author: s.handle || "anon",
+              author: s.handle || 'anon',
               reactions: {},
               mine: {},
               own: true,
@@ -68,25 +68,21 @@ export const useStore = create<State>()(
             ...s.posts,
           ],
         })),
-      removePost: (id) =>
-        set((s) => ({ posts: s.posts.filter((p) => p.id !== id) })),
+      removePost: (id) => set((s) => ({ posts: s.posts.filter((p) => p.id !== id) })),
       react: (id, sigil, amount) =>
         set((s) => ({
           posts: s.posts.map((p) => {
-            if (p.id !== id) return p;
-            const given = p.mine[sigil] ?? 0;
-            const { [sigil]: _, ...rest } = p.mine;
+            if (p.id !== id) return p
+            const given = p.mine[sigil] ?? 0
+            const { [sigil]: _, ...rest } = p.mine
             return {
               ...p,
               reactions: {
                 ...p.reactions,
-                [sigil]: Math.max(
-                  0,
-                  (p.reactions[sigil] ?? 0) + (given ? -given : amount),
-                ),
+                [sigil]: Math.max(0, (p.reactions[sigil] ?? 0) + (given ? -given : amount)),
               },
               mine: given ? rest : { ...rest, [sigil]: amount },
-            };
+            }
           }),
         })),
       addStory: (slides) =>
@@ -95,7 +91,7 @@ export const useStore = create<State>()(
             {
               id: uid(),
               createdAt: Date.now(),
-              author: s.handle || "anon",
+              author: s.handle || 'anon',
               slides,
               seen: false,
               own: true,
@@ -103,18 +99,15 @@ export const useStore = create<State>()(
             ...s.stories,
           ],
         })),
-      removeStory: (id) =>
-        set((s) => ({ stories: s.stories.filter((x) => x.id !== id) })),
+      removeStory: (id) => set((s) => ({ stories: s.stories.filter((x) => x.id !== id) })),
       markSeen: (id) =>
         set((s) => ({
-          stories: s.stories.map((x) =>
-            x.id === id ? { ...x, seen: true } : x,
-          ),
+          stories: s.stories.map((x) => (x.id === id ? { ...x, seen: true } : x)),
         })),
       seed: (posts, stories) => set({ posts, stories, seeded: true }),
     }),
     {
-      name: "socials-v2",
+      name: 'socials-v2',
       storage: createJSONStorage(() => ({
         getItem: async (k) => (await get<string>(k)) ?? null,
         setItem: (k, v) => set(k, v),
@@ -130,7 +123,6 @@ export const useStore = create<State>()(
       }),
     },
   ),
-);
+)
 
-export const liveStories = (stories: Story[]) =>
-  stories.filter((s) => s.pinned || Date.now() - s.createdAt < DAY);
+export const liveStories = (stories: Story[]) => stories.filter((s) => s.pinned || Date.now() - s.createdAt < DAY)

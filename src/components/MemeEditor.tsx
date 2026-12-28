@@ -1,125 +1,114 @@
-import { Plus, Trash2, Upload } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
-import { fileToDataURL, loadImage } from "../lib/media";
-import {
-  FILTERS,
-  memeToDataURL,
-  renderMeme,
-  SIZE,
-  TEMPLATES,
-  type Box,
-  type Layer,
-  type MemeState,
-} from "../lib/meme";
-import { uid } from "../lib/palette";
-import { SIGILS, sigilOf } from "../lib/sigils";
-import { useStore } from "../store";
-import { Sigil } from "./Sigil";
-import { Chip, Label, PostButton } from "./ui";
+import { Plus, Trash2, Upload } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { fileToDataURL, loadImage } from '../lib/media'
+import { FILTERS, memeToDataURL, renderMeme, SIZE, TEMPLATES, type Box, type Layer, type MemeState } from '../lib/meme'
+import { uid } from '../lib/palette'
+import { SIGILS, sigilOf } from '../lib/sigils'
+import { useStore } from '../store'
+import { Sigil } from './Sigil'
+import { Chip, Label, PostButton } from './ui'
 
-const COLORS = ["#ffffff", "#000000", "#fde047", "#f472b6"];
+const COLORS = ['#ffffff', '#000000', '#fde047', '#f472b6']
 
 export function MemeEditor({ onDone }: { onDone: () => void }) {
-  const addPost = useStore((s) => s.addPost);
-  const canvas = useRef<HTMLCanvasElement>(null);
-  const boxes = useRef<Record<string, Box>>({});
-  const drag = useRef<{ id: string; dx: number; dy: number } | null>(null);
-  const [img, setImg] = useState<HTMLImageElement | null>(null);
-  const [caption, setCaption] = useState("");
-  const [sel, setSel] = useState<string | null>("top");
+  const addPost = useStore((s) => s.addPost)
+  const canvas = useRef<HTMLCanvasElement>(null)
+  const boxes = useRef<Record<string, Box>>({})
+  const drag = useRef<{ id: string; dx: number; dy: number } | null>(null)
+  const [img, setImg] = useState<HTMLImageElement | null>(null)
+  const [caption, setCaption] = useState('')
+  const [sel, setSel] = useState<string | null>('top')
   const [state, setState] = useState<MemeState>({
-    template: "drip",
-    filter: "none",
+    template: 'drip',
+    filter: 'none',
     layers: [
       {
-        id: "top",
-        text: "top text",
+        id: 'top',
+        text: 'top text',
         x: 0.5,
         y: 0.11,
         size: 110,
-        color: "#ffffff",
+        color: '#ffffff',
       },
       {
-        id: "bottom",
-        text: "bottom text",
+        id: 'bottom',
+        text: 'bottom text',
         x: 0.5,
         y: 0.89,
         size: 110,
-        color: "#ffffff",
+        color: '#ffffff',
       },
     ],
-  });
-  const [fontReady, setFontReady] = useState(false);
+  })
+  const [fontReady, setFontReady] = useState(false)
 
   useEffect(() => {
-    document.fonts.load("100px Anton").then(() => setFontReady(true));
-  }, []);
+    document.fonts.load('100px Anton').then(() => setFontReady(true))
+  }, [])
 
   useEffect(() => {
-    const ctx = canvas.current!.getContext("2d")!;
-    boxes.current = renderMeme(ctx, state, img);
-    const b = sel && boxes.current[sel];
+    const ctx = canvas.current!.getContext('2d')!
+    boxes.current = renderMeme(ctx, state, img)
+    const b = sel && boxes.current[sel]
     if (b) {
-      ctx.save();
-      ctx.setLineDash([18, 14]);
-      ctx.lineWidth = 5;
-      ctx.strokeStyle = "#fff";
-      ctx.strokeRect(b.x, b.y, b.w, b.h);
-      ctx.restore();
+      ctx.save()
+      ctx.setLineDash([18, 14])
+      ctx.lineWidth = 5
+      ctx.strokeStyle = '#fff'
+      ctx.strokeRect(b.x, b.y, b.w, b.h)
+      ctx.restore()
     }
-  }, [state, img, sel, fontReady]);
+  }, [state, img, sel, fontReady])
 
   const patch = (id: string, p: Partial<Layer>) =>
     setState((s) => ({
       ...s,
       layers: s.layers.map((l) => (l.id === id ? { ...l, ...p } : l)),
-    }));
-  const add = (l: Omit<Layer, "id">) => {
-    const id = uid();
-    setState((s) => ({ ...s, layers: [...s.layers, { ...l, id }] }));
-    setSel(id);
-  };
+    }))
+  const add = (l: Omit<Layer, 'id'>) => {
+    const id = uid()
+    setState((s) => ({ ...s, layers: [...s.layers, { ...l, id }] }))
+    setSel(id)
+  }
 
   const point = (e: React.PointerEvent) => {
-    const r = canvas.current!.getBoundingClientRect();
+    const r = canvas.current!.getBoundingClientRect()
     return {
       x: ((e.clientX - r.left) / r.width) * SIZE,
       y: ((e.clientY - r.top) / r.height) * SIZE,
-    };
-  };
+    }
+  }
   const down = (e: React.PointerEvent) => {
-    const p = point(e);
+    const p = point(e)
     const hit = [...state.layers].reverse().find((l) => {
-      const b = boxes.current[l.id];
-      return (
-        b && p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h
-      );
-    });
-    setSel(hit?.id ?? null);
-    if (!hit) return;
+      const b = boxes.current[l.id]
+      return b && p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h
+    })
+    setSel(hit?.id ?? null)
+    if (!hit) return
     drag.current = {
       id: hit.id,
       dx: p.x - hit.x * SIZE,
       dy: p.y - hit.y * SIZE,
-    };
-    canvas.current!.setPointerCapture(e.pointerId);
-  };
+    }
+    canvas.current!.setPointerCapture(e.pointerId)
+  }
   const move = (e: React.PointerEvent) => {
-    const d = drag.current;
-    if (!d) return;
-    const p = point(e);
-    const clamp = (v: number) => Math.min(1, Math.max(0, v));
+    const d = drag.current
+    if (!d) return
+    const p = point(e)
+    const clamp = (v: number) => Math.min(1, Math.max(0, v))
     patch(d.id, {
       x: clamp((p.x - d.dx) / SIZE),
       y: clamp((p.y - d.dy) / SIZE),
-    });
-  };
+    })
+  }
 
   const upload = async (f?: File) => {
-    if (!f) return;
-    setImg(await loadImage(await fileToDataURL(f, SIZE)));
-    setState((s) => ({ ...s, template: null }));
-  };
+    if (!f) return
+    setImg(await loadImage(await fileToDataURL(f, SIZE)))
+    setState((s) => ({ ...s, template: null }))
+  }
 
   return (
     <div className="grid gap-6 md:grid-cols-[1.1fr_1fr]">
@@ -134,9 +123,7 @@ export function MemeEditor({ onDone }: { onDone: () => void }) {
           onPointerUp={() => (drag.current = null)}
           className="aspect-square w-full touch-none rounded-[24px] border border-white/10 bg-black"
         />
-        <p className="mt-2 text-center font-mono text-[11px] text-white/40">
-          drag text and sigils to move them
-        </p>
+        <p className="mt-2 text-center font-mono text-[11px] text-white/40">drag text and sigils to move them</p>
       </div>
 
       <div className="flex flex-col gap-5">
@@ -149,10 +136,10 @@ export function MemeEditor({ onDone }: { onDone: () => void }) {
                 aria-label={`${t.id} template`}
                 aria-pressed={state.template === t.id}
                 onClick={() => {
-                  setImg(null);
-                  setState((s) => ({ ...s, template: t.id }));
+                  setImg(null)
+                  setState((s) => ({ ...s, template: t.id }))
                 }}
-                className={`grid h-11 w-11 place-items-center rounded-2xl text-white transition hover:scale-110 ${state.template === t.id ? "ring-2 ring-accent" : ""}`}
+                className={`grid h-11 w-11 place-items-center rounded-2xl text-white transition hover:scale-110 ${state.template === t.id ? 'ring-2 ring-accent' : ''}`}
                 style={{
                   background: `radial-gradient(circle, ${t.colors[0]}, ${t.colors[1]})`,
                 }}
@@ -162,15 +149,10 @@ export function MemeEditor({ onDone }: { onDone: () => void }) {
             ))}
             <label
               data-hot
-              className={`flex h-11 cursor-pointer items-center gap-2 rounded-2xl border border-dashed border-white/30 px-3 text-xs font-bold hover:border-accent hover:text-accent ${img ? "border-accent text-accent" : ""}`}
+              className={`flex h-11 cursor-pointer items-center gap-2 rounded-2xl border border-dashed border-white/30 px-3 text-xs font-bold hover:border-accent hover:text-accent ${img ? 'border-accent text-accent' : ''}`}
             >
               <Upload className="h-4 w-4" /> Your image
-              <input
-                type="file"
-                accept="image/*"
-                className="hidden"
-                onChange={(e) => upload(e.target.files?.[0])}
-              />
+              <input type="file" accept="image/*" className="hidden" onChange={(e) => upload(e.target.files?.[0])} />
             </label>
           </div>
         </div>
@@ -179,11 +161,7 @@ export function MemeEditor({ onDone }: { onDone: () => void }) {
           <Label>Filter</Label>
           <div className="flex flex-wrap gap-2">
             {FILTERS.map((f) => (
-              <Chip
-                key={f.id}
-                active={state.filter === f.id}
-                onClick={() => setState((s) => ({ ...s, filter: f.id }))}
-              >
+              <Chip key={f.id} active={state.filter === f.id} onClick={() => setState((s) => ({ ...s, filter: f.id }))}>
                 {f.name}
               </Chip>
             ))}
@@ -197,7 +175,7 @@ export function MemeEditor({ onDone }: { onDone: () => void }) {
               <div
                 key={l.id}
                 onFocus={() => setSel(l.id)}
-                className={`rounded-2xl border p-2 transition ${sel === l.id ? "border-accent bg-white/5" : "border-white/10"}`}
+                className={`rounded-2xl border p-2 transition ${sel === l.id ? 'border-accent bg-white/5' : 'border-white/10'}`}
               >
                 <div className="flex items-center gap-2">
                   {l.sticker ? (
@@ -206,8 +184,7 @@ export function MemeEditor({ onDone }: { onDone: () => void }) {
                       onClick={() => setSel(l.id)}
                       className="flex min-w-0 flex-1 items-center gap-2 px-2 py-1 text-left font-mono text-xs uppercase"
                     >
-                      <Sigil id={l.text} className="h-5 w-5" />{" "}
-                      {sigilOf(l.text)?.name}
+                      <Sigil id={l.text} className="h-5 w-5" /> {sigilOf(l.text)?.name}
                     </button>
                   ) : (
                     <input
@@ -222,7 +199,7 @@ export function MemeEditor({ onDone }: { onDone: () => void }) {
                       key={c}
                       aria-label={`Color ${c}`}
                       onClick={() => patch(l.id, { color: c })}
-                      className={`h-5 w-5 shrink-0 rounded-full border border-white/40 ${l.color === c ? "ring-2 ring-accent" : ""}`}
+                      className={`h-5 w-5 shrink-0 rounded-full border border-white/40 ${l.color === c ? 'ring-2 ring-accent' : ''}`}
                       style={{ background: c }}
                     />
                   ))}
@@ -257,11 +234,11 @@ export function MemeEditor({ onDone }: { onDone: () => void }) {
             <Chip
               onClick={() =>
                 add({
-                  text: "new text",
+                  text: 'new text',
                   x: 0.5,
                   y: 0.5,
                   size: 100,
-                  color: "#ffffff",
+                  color: '#ffffff',
                 })
               }
             >
@@ -279,7 +256,7 @@ export function MemeEditor({ onDone }: { onDone: () => void }) {
                     x: 0.3 + Math.random() * 0.4,
                     y: 0.3 + Math.random() * 0.4,
                     size: 220,
-                    color: "#ffffff",
+                    color: '#ffffff',
                     sticker: true,
                   })
                 }
@@ -303,11 +280,11 @@ export function MemeEditor({ onDone }: { onDone: () => void }) {
           <PostButton
             onClick={() => {
               addPost({
-                kind: "meme",
+                kind: 'meme',
                 image: memeToDataURL(state, img),
                 caption: caption.trim(),
-              });
-              onDone();
+              })
+              onDone()
             }}
           >
             Post meme
@@ -315,5 +292,5 @@ export function MemeEditor({ onDone }: { onDone: () => void }) {
         </div>
       </div>
     </div>
-  );
+  )
 }
