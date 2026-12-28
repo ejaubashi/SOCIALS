@@ -12,7 +12,6 @@ const FONT = { display: 'font-display font-extrabold tracking-tight', serif: 'fo
 
 export function PostCard({ post, index }: { post: Post; index: number }) {
   const ref = useRef<HTMLDivElement>(null)
-  const handle = useStore((s) => s.handle)
   const react = useStore((s) => s.react)
   const removePost = useStore((s) => s.removePost)
 
@@ -84,7 +83,7 @@ export function PostCard({ post, index }: { post: Post; index: number }) {
                 <Download className="h-4 w-4" />
               </button>
             )}
-            {post.author === handle && (
+            {post.own && (
               <button
                 aria-label="Delete post"
                 className="rounded-full p-1.5 text-white/50 hover:bg-red-500/20 hover:text-red-400"

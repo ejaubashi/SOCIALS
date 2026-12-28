@@ -44,7 +44,7 @@ export const useStore = create<State>()(
       addPost: (p) =>
         set((s) => ({
           posts: [
-            { ...p, id: uid(), createdAt: Date.now(), author: s.handle, reactions: {}, mine: [] } as Post,
+            { ...p, id: uid(), createdAt: Date.now(), author: s.handle || 'anon', reactions: {}, mine: [], own: true } as Post,
             ...s.posts,
           ],
         })),
@@ -64,7 +64,7 @@ export const useStore = create<State>()(
         })),
       addStory: (slides) =>
         set((s) => ({
-          stories: [{ id: uid(), createdAt: Date.now(), author: s.handle, slides, seen: false }, ...s.stories],
+          stories: [{ id: uid(), createdAt: Date.now(), author: s.handle || 'anon', slides, seen: false, own: true }, ...s.stories],
         })),
       removeStory: (id) => set((s) => ({ stories: s.stories.filter((x) => x.id !== id) })),
       markSeen: (id) => set((s) => ({ stories: s.stories.map((x) => (x.id === id ? { ...x, seen: true } : x)) })),

@@ -17,7 +17,7 @@ export function StoryEditor({ onDone }: { onDone: () => void }) {
   const [i, setI] = useState(0)
   const slide = slides[i]
   const patch = (p: Partial<Slide>) => setSlides((s) => s.map((x, n) => (n === i ? { ...x, ...p } : x)))
-  const filled = slides.filter((s) => s.text.trim() || s.emoji || s.image)
+  const filled = slides.filter((s) => s.text.trim() || s.image)
 
   return (
     <div className="grid gap-6 md:grid-cols-[auto_1fr]">
