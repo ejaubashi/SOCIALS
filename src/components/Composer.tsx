@@ -14,10 +14,10 @@ export function Composer({ initial, onClose }: { initial: ComposerKind; onClose:
   useEffect(() => {
     const key = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
     addEventListener('keydown', key)
-    document.body.style.overflow = 'hidden'
+    document.documentElement.style.overflow = 'hidden'
     return () => {
       removeEventListener('keydown', key)
-      document.body.style.overflow = ''
+      document.documentElement.style.overflow = ''
     }
   }, [onClose])
 
