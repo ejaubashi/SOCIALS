@@ -1,11 +1,11 @@
-@import 'tailwindcss';
+@import "tailwindcss";
 
 @theme {
-  --font-sans: 'Space Grotesk', ui-sans-serif, system-ui, sans-serif;
-  --font-display: 'Unbounded', 'Space Grotesk', sans-serif;
-  --font-serif: 'Instrument Serif', ui-serif, Georgia, serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
-  --font-meme: 'Anton', Impact, sans-serif;
+  --font-sans: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Unbounded", "Space Grotesk", sans-serif;
+  --font-serif: "Instrument Serif", ui-serif, Georgia, serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --font-meme: "Anton", Impact, sans-serif;
   --color-ink: #050507;
   --color-accent: oklch(0.9 0.2 var(--h));
   --color-accent-2: oklch(0.72 0.24 calc(var(--h) + 90));
@@ -73,7 +73,11 @@ button {
   will-change: transform;
 }
 .tilt .glare {
-  background: radial-gradient(circle at var(--gx) var(--gy), rgb(255 255 255 / 0.35), transparent 45%);
+  background: radial-gradient(
+    circle at var(--gx) var(--gy),
+    rgb(255 255 255 / 0.35),
+    transparent 45%
+  );
   opacity: 0;
   transition: opacity 0.3s;
   mix-blend-mode: soft-light;
@@ -83,11 +87,17 @@ button {
 }
 
 .ring-spin {
-  background: conic-gradient(from var(--a, 0deg), var(--color-accent), var(--color-accent-2), #fff, var(--color-accent));
+  background: conic-gradient(
+    from var(--a, 0deg),
+    var(--color-accent),
+    var(--color-accent-2),
+    #fff,
+    var(--color-accent)
+  );
   animation: spin-ring 4s linear infinite;
 }
 @property --a {
-  syntax: '<angle>';
+  syntax: "<angle>";
   inherits: false;
   initial-value: 0deg;
 }
@@ -120,5 +130,34 @@ button {
   }
   .tilt {
     transform: none;
+  }
+}
+
+.charge::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--color-accent);
+  opacity: 0.55;
+  transform: scaleX(0);
+  transform-origin: left;
+}
+.charge.charging::before {
+  transform: scaleX(1);
+  transition: transform 1.4s linear;
+}
+
+.caret {
+  display: inline-block;
+  width: 0.08em;
+  height: 0.9em;
+  margin-left: 0.06em;
+  vertical-align: -0.08em;
+  background: currentColor;
+  animation: blink 0.7s steps(2) infinite;
+}
+@keyframes blink {
+  50% {
+    opacity: 0;
   }
 }

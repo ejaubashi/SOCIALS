@@ -1,7 +1,7 @@
-import { hash } from '../lib/palette'
+import { hash } from "../lib/palette";
 
 export function Avatar({ name, size = 28 }: { name: string; size?: number }) {
-  const h = hash(name) % 360
+  const h = hash(name) % 360;
   return (
     <span
       className="inline-grid shrink-0 place-items-center rounded-full font-display font-extrabold text-black uppercase"
@@ -14,5 +14,5 @@ export function Avatar({ name, size = 28 }: { name: string; size?: number }) {
     >
       {name[0]}
     </span>
-  )
+  );
 }

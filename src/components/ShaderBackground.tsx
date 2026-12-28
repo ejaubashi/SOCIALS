@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef } from "react";
 
 const FRAG = `
 precision highp float;
@@ -21,73 +21,93 @@ void main(){
   col += pal(.2) * .18 * exp(-dot(d,d)*7.);
   col *= 1. - .55*dot(uv,uv);
   gl_FragColor = vec4(col*.8, 1.);
-}`
+}`;
 
 export function ShaderBackground({ hue }: { hue: number }) {
-  const ref = useRef<HTMLCanvasElement>(null)
-  const target = useRef(hue)
+  const ref = useRef<HTMLCanvasElement>(null);
+  const target = useRef(hue);
   useEffect(() => {
-    target.current = hue
-  }, [hue])
+    target.current = hue;
+  }, [hue]);
 
   useEffect(() => {
-    const canvas = ref.current!
-    const gl = canvas.getContext('webgl', { antialias: false, powerPreference: 'low-power' })
-    if (!gl) return
+    const canvas = ref.current!;
+    const gl = canvas.getContext("webgl", {
+      antialias: false,
+      powerPreference: "low-power",
+    });
+    if (!gl) return;
     const sh = (type: number, src: string) => {
-      const s = gl.createShader(type)!
-      gl.shaderSource(s, src)
-      gl.compileShader(s)
-      return s
-    }
-    const prog = gl.createProgram()!
-    gl.attachShader(prog, sh(gl.VERTEX_SHADER, 'attribute vec2 a; void main(){ gl_Position = vec4(a, 0., 1.); }'))
-    gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FRAG))
-    gl.linkProgram(prog)
-    gl.useProgram(prog)
-    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer())
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW)
-    gl.enableVertexAttribArray(0)
-    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0)
-    const u = (n: string) => gl.getUniformLocation(prog, n)
-    const [ur, ut, um, uh] = [u('r'), u('t'), u('m'), u('hue')]
+      const s = gl.createShader(type)!;
+      gl.shaderSource(s, src);
+      gl.compileShader(s);
+      return s;
+    };
+    const prog = gl.createProgram()!;
+    gl.attachShader(
+      prog,
+      sh(
+        gl.VERTEX_SHADER,
+        "attribute vec2 a; void main(){ gl_Position = vec4(a, 0., 1.); }",
+      ),
+    );
+    gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FRAG));
+    gl.linkProgram(prog);
+    gl.useProgram(prog);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(
+      gl.ARRAY_BUFFER,
+      new Float32Array([-1, -1, 3, -1, -1, 3]),
+      gl.STATIC_DRAW,
+    );
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    const u = (n: string) => gl.getUniformLocation(prog, n);
+    const [ur, ut, um, uh] = [u("r"), u("t"), u("m"), u("hue")];
 
     const resize = () => {
-      canvas.width = Math.ceil(innerWidth / 2)
-      canvas.height = Math.ceil(innerHeight / 2)
-      gl.viewport(0, 0, canvas.width, canvas.height)
-    }
-    resize()
-    addEventListener('resize', resize)
+      canvas.width = Math.ceil(innerWidth / 2);
+      canvas.height = Math.ceil(innerHeight / 2);
+      gl.viewport(0, 0, canvas.width, canvas.height);
+    };
+    resize();
+    addEventListener("resize", resize);
 
-    const mouse = { x: 0, y: 0, tx: 0, ty: 0 }
+    const mouse = { x: 0, y: 0, tx: 0, ty: 0 };
     const move = (e: PointerEvent) => {
-      mouse.tx = (e.clientX - innerWidth / 2) / innerHeight
-      mouse.ty = -(e.clientY - innerHeight / 2) / innerHeight
-    }
-    addEventListener('pointermove', move)
+      mouse.tx = (e.clientX - innerWidth / 2) / innerHeight;
+      mouse.ty = -(e.clientY - innerHeight / 2) / innerHeight;
+    };
+    addEventListener("pointermove", move);
 
-    const still = matchMedia('(prefers-reduced-motion: reduce)').matches
-    let h = target.current
-    let raf = 0
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let h = target.current;
+    let raf = 0;
     const frame = (now: number) => {
-      mouse.x += (mouse.tx - mouse.x) * 0.05
-      mouse.y += (mouse.ty - mouse.y) * 0.05
-      h += (target.current - h) * 0.04
-      gl.uniform2f(ur, canvas.width, canvas.height)
-      gl.uniform1f(ut, still ? 12 : now / 1000)
-      gl.uniform2f(um, mouse.x, mouse.y)
-      gl.uniform1f(uh, h)
-      gl.drawArrays(gl.TRIANGLES, 0, 3)
-      if (!still || Math.abs(target.current - h) > 0.001) raf = requestAnimationFrame(frame)
-    }
-    raf = requestAnimationFrame(frame)
+      mouse.x += (mouse.tx - mouse.x) * 0.05;
+      mouse.y += (mouse.ty - mouse.y) * 0.05;
+      h += (target.current - h) * 0.04;
+      gl.uniform2f(ur, canvas.width, canvas.height);
+      gl.uniform1f(ut, still ? 12 : now / 1000);
+      gl.uniform2f(um, mouse.x, mouse.y);
+      gl.uniform1f(uh, h);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      if (!still || Math.abs(target.current - h) > 0.001)
+        raf = requestAnimationFrame(frame);
+    };
+    raf = requestAnimationFrame(frame);
     return () => {
-      cancelAnimationFrame(raf)
-      removeEventListener('resize', resize)
-      removeEventListener('pointermove', move)
-    }
-  }, [])
+      cancelAnimationFrame(raf);
+      removeEventListener("resize", resize);
+      removeEventListener("pointermove", move);
+    };
+  }, []);
 
-  return <canvas ref={ref} className="fixed inset-0 -z-10 h-full w-full" aria-hidden />
+  return (
+    <canvas
+      ref={ref}
+      className="fixed inset-0 -z-10 h-full w-full"
+      aria-hidden
+    />
+  );
 }
