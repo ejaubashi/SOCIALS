@@ -93,8 +93,8 @@ export function StoryViewer({ stories, startId, onClose }: { stories: Story[]; s
         onPointerLeave={() => (paused.current = false)}
       >
         <SlideView key={slide.id} slide={slide} className="h-full w-full" />
-        <button className="absolute inset-y-0 left-0 w-1/3 cursor-w-resize" aria-label="Previous" onClick={() => hold.current.long || go(-1)} />
-        <button className="absolute inset-y-0 right-0 w-2/3 cursor-e-resize" aria-label="Next" onClick={() => hold.current.long || go(1)} />
+        <button className="absolute inset-y-0 left-0 w-1/3 cursor-w-resize" aria-label="Previous" onClick={(e) => (e.detail && hold.current.long) || go(-1)} />
+        <button className="absolute inset-y-0 right-0 w-2/3 cursor-e-resize" aria-label="Next" onClick={(e) => (e.detail && hold.current.long) || go(1)} />
         <div className="pointer-events-none absolute inset-x-0 top-0 bg-gradient-to-b from-black/60 to-transparent p-4 pb-10">
           <div className="flex gap-1">
             {story.slides.map((s, n) => (
