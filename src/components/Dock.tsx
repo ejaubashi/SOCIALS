@@ -1,4 +1,4 @@
-import { Aperture, Laugh, PenLine } from 'lucide-react'
+import { Aperture, PenLine, Shapes } from 'lucide-react'
 import { motion } from 'motion/react'
 import { VIBES } from '../lib/palette'
 import { useStore } from '../store'
@@ -6,7 +6,7 @@ import type { ComposerKind } from '../types'
 
 const ITEMS = [
   { kind: 'thought', label: 'Thought', key: 'T', Icon: PenLine },
-  { kind: 'meme', label: 'Meme', key: 'M', Icon: Laugh },
+  { kind: 'meme', label: 'Meme', key: 'M', Icon: Shapes },
   { kind: 'story', label: 'Story', key: 'S', Icon: Aperture },
 ] as const
 

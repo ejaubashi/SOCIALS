@@ -2,6 +2,8 @@ import { useEffect, useRef } from 'react'
 import { energyOf, moodCss, moodOf, redact } from '../lib/palette'
 import type { Post } from '../types'
 
+const MAX = 190
+
 // The feed as a slowly turning cloud of bodies. Drag to spin it, click a body to open it.
 export function Orbit({ posts, onOpen }: { posts: Post[]; onOpen: (id: string) => void }) {
   const box = useRef<HTMLDivElement>(null)
@@ -17,18 +19,21 @@ export function Orbit({ posts, onOpen }: { posts: Post[]; onOpen: (id: string) =
       if (el) {
         if (!drag.current && !still) rot.current += vel.current
         vel.current += (0.003 * Math.sign(vel.current || 1) - vel.current) * 0.02
-        const R = Math.min(el.clientWidth * 0.42, 460)
+        // Bodies sit on a turning cylinder, one height each, a golden angle apart, so neighbours never share a spot.
+        const k = Math.min(1, Math.max(0.5, el.clientWidth / 900))
+        const R = Math.min(460, el.clientWidth / 2 - MAX * k * 0.45)
+        const H = el.clientHeight - MAX * k
         const bodies = el.children as HTMLCollectionOf<HTMLElement>
         for (let i = 0; i < bodies.length; i++) {
-          const a = rot.current + (i / bodies.length) * Math.PI * 2
-          const ring = (i % 3) - 1
-          const z = Math.cos(a + ring * 0.5)
-          const depth = (z + 1) / 2
+          const a = rot.current + i * 2.4
+          const depth = (Math.cos(a) + 1) / 2
+          const y = ((i + 0.5) / bodies.length - 0.5) * H
           const b = bodies[i]
-          b.style.transform = `translate(-50%,-50%) translate3d(${Math.sin(a + ring * 0.5) * R}px, ${ring * 120 + Math.sin(a * 2 + i) * 18}px, 0) scale(${0.45 + depth * 0.75})`
+          b.style.transform = `translate(-50%,-50%) translate3d(${Math.sin(a) * R}px, ${y}px, 0) scale(${k * (0.4 + depth * 0.7)})`
           b.style.zIndex = String(Math.round(depth * 100))
-          b.style.opacity = String(0.25 + depth * 0.75)
+          b.style.opacity = String(0.15 + depth * 0.85)
           b.style.filter = `blur(${(1 - depth) * 3}px)`
+          b.style.pointerEvents = depth < 0.3 ? 'none' : ''
         }
       }
       raf = requestAnimationFrame(frame)
@@ -56,7 +61,7 @@ export function Orbit({ posts, onOpen }: { posts: Post[]; onOpen: (id: string) =
       className="relative h-[70dvh] min-h-[460px] cursor-grab touch-pan-y overflow-hidden select-none active:cursor-grabbing"
     >
       {posts.map((p) => {
-        const size = Math.min(190, 96 + Math.sqrt(energyOf(p)) * 8)
+        const size = Math.min(MAX, 96 + Math.sqrt(energyOf(p)) * 8)
         return (
           <button
             key={p.id}
