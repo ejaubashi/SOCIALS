@@ -33,7 +33,6 @@ export function Orbit({ posts, onOpen }: { posts: Post[]; onOpen: (id: string) =
           b.style.zIndex = String(Math.round(depth * 100))
           b.style.opacity = String(0.15 + depth * 0.85)
           b.style.filter = `blur(${(1 - depth) * 3}px)`
-          b.style.pointerEvents = depth < 0.3 ? 'none' : ''
         }
       }
       raf = requestAnimationFrame(frame)

@@ -66,12 +66,18 @@ function Charge({ post, sigil }: { post: Post; sigil: string }) {
         e.currentTarget.classList.remove('charging')
         if (down.current) fire(e.currentTarget, performance.now() - start.current)
         down.current = false
+        start.current = 0
       }}
       onPointerCancel={(e) => {
         e.currentTarget.classList.remove('charging')
         down.current = false
       }}
-      onClick={(e) => e.detail === 0 && fire(e.currentTarget, performance.now() - start.current)}
+      onClick={(e) => {
+        if (e.detail !== 0) return
+        // No keydown before the click means it came from assistive tech: count it as a tap.
+        fire(e.currentTarget, start.current ? performance.now() - start.current : 0)
+        start.current = 0
+      }}
       onContextMenu={(e) => e.preventDefault()}
       className={`charge relative flex touch-none items-center gap-1 overflow-hidden rounded-full border px-2.5 py-1.5 text-sm transition select-none ${
         given ? 'border-accent bg-accent text-black' : 'border-white/10 bg-white/5 hover:border-white/40'
