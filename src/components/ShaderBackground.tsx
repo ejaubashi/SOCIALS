@@ -32,7 +32,10 @@ export function ShaderBackground({ hue }: { hue: number }) {
 
   useEffect(() => {
     const canvas = ref.current!
-    const gl = canvas.getContext('webgl', { antialias: false, powerPreference: 'low-power' })
+    const gl = canvas.getContext('webgl', {
+      antialias: false,
+      powerPreference: 'low-power',
+    })
     if (!gl) return
     const sh = (type: number, src: string) => {
       const s = gl.createShader(type)!

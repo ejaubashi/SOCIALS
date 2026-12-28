@@ -3,10 +3,11 @@ import { useEffect, useRef, useState } from 'react'
 import { fileToDataURL, loadImage } from '../lib/media'
 import { FILTERS, memeToDataURL, renderMeme, SIZE, TEMPLATES, type Box, type Layer, type MemeState } from '../lib/meme'
 import { uid } from '../lib/palette'
+import { SIGILS, sigilOf } from '../lib/sigils'
 import { useStore } from '../store'
+import { Sigil } from './Sigil'
 import { Chip, Label, PostButton } from './ui'
 
-const STICKERS = ['😂', '💀', '🔥', '👀', '🧢', '💅', '🗿', '😭', '👌', '🚀']
 const COLORS = ['#ffffff', '#000000', '#fde047', '#f472b6']
 
 export function MemeEditor({ onDone }: { onDone: () => void }) {
@@ -18,11 +19,25 @@ export function MemeEditor({ onDone }: { onDone: () => void }) {
   const [caption, setCaption] = useState('')
   const [sel, setSel] = useState<string | null>('top')
   const [state, setState] = useState<MemeState>({
-    template: 'cry',
+    template: 'drip',
     filter: 'none',
     layers: [
-      { id: 'top', text: 'top text', x: 0.5, y: 0.11, size: 110, color: '#ffffff' },
-      { id: 'bottom', text: 'bottom text', x: 0.5, y: 0.89, size: 110, color: '#ffffff' },
+      {
+        id: 'top',
+        text: 'top text',
+        x: 0.5,
+        y: 0.11,
+        size: 110,
+        color: '#ffffff',
+      },
+      {
+        id: 'bottom',
+        text: 'bottom text',
+        x: 0.5,
+        y: 0.89,
+        size: 110,
+        color: '#ffffff',
+      },
     ],
   })
   const [fontReady, setFontReady] = useState(false)
@@ -46,7 +61,10 @@ export function MemeEditor({ onDone }: { onDone: () => void }) {
   }, [state, img, sel, fontReady])
 
   const patch = (id: string, p: Partial<Layer>) =>
-    setState((s) => ({ ...s, layers: s.layers.map((l) => (l.id === id ? { ...l, ...p } : l)) }))
+    setState((s) => ({
+      ...s,
+      layers: s.layers.map((l) => (l.id === id ? { ...l, ...p } : l)),
+    }))
   const add = (l: Omit<Layer, 'id'>) => {
     const id = uid()
     setState((s) => ({ ...s, layers: [...s.layers, { ...l, id }] }))
@@ -55,7 +73,10 @@ export function MemeEditor({ onDone }: { onDone: () => void }) {
 
   const point = (e: React.PointerEvent) => {
     const r = canvas.current!.getBoundingClientRect()
-    return { x: ((e.clientX - r.left) / r.width) * SIZE, y: ((e.clientY - r.top) / r.height) * SIZE }
+    return {
+      x: ((e.clientX - r.left) / r.width) * SIZE,
+      y: ((e.clientY - r.top) / r.height) * SIZE,
+    }
   }
   const down = (e: React.PointerEvent) => {
     const p = point(e)
@@ -65,7 +86,11 @@ export function MemeEditor({ onDone }: { onDone: () => void }) {
     })
     setSel(hit?.id ?? null)
     if (!hit) return
-    drag.current = { id: hit.id, dx: p.x - hit.x * SIZE, dy: p.y - hit.y * SIZE }
+    drag.current = {
+      id: hit.id,
+      dx: p.x - hit.x * SIZE,
+      dy: p.y - hit.y * SIZE,
+    }
     canvas.current!.setPointerCapture(e.pointerId)
   }
   const move = (e: React.PointerEvent) => {
@@ -73,7 +98,10 @@ export function MemeEditor({ onDone }: { onDone: () => void }) {
     if (!d) return
     const p = point(e)
     const clamp = (v: number) => Math.min(1, Math.max(0, v))
-    patch(d.id, { x: clamp((p.x - d.dx) / SIZE), y: clamp((p.y - d.dy) / SIZE) })
+    patch(d.id, {
+      x: clamp((p.x - d.dx) / SIZE),
+      y: clamp((p.y - d.dy) / SIZE),
+    })
   }
 
   const upload = async (f?: File) => {
@@ -95,7 +123,7 @@ export function MemeEditor({ onDone }: { onDone: () => void }) {
           onPointerUp={() => (drag.current = null)}
           className="aspect-square w-full touch-none rounded-[24px] border border-white/10 bg-black"
         />
-        <p className="mt-2 text-center font-mono text-[11px] text-white/40">drag text and stickers to move them</p>
+        <p className="mt-2 text-center font-mono text-[11px] text-white/40">drag text and sigils to move them</p>
       </div>
 
       <div className="flex flex-col gap-5">
@@ -111,10 +139,12 @@ export function MemeEditor({ onDone }: { onDone: () => void }) {
                   setImg(null)
                   setState((s) => ({ ...s, template: t.id }))
                 }}
-                className={`grid h-11 w-11 place-items-center rounded-2xl text-xl transition hover:scale-110 ${state.template === t.id ? 'ring-2 ring-accent' : ''}`}
-                style={{ background: `radial-gradient(circle, ${t.colors[0]}, ${t.colors[1]})` }}
+                className={`grid h-11 w-11 place-items-center rounded-2xl text-white transition hover:scale-110 ${state.template === t.id ? 'ring-2 ring-accent' : ''}`}
+                style={{
+                  background: `radial-gradient(circle, ${t.colors[0]}, ${t.colors[1]})`,
+                }}
               >
-                {t.emoji}
+                <Sigil id={t.sigil} className="h-6 w-6" />
               </button>
             ))}
             <label
@@ -148,25 +178,39 @@ export function MemeEditor({ onDone }: { onDone: () => void }) {
                 className={`rounded-2xl border p-2 transition ${sel === l.id ? 'border-accent bg-white/5' : 'border-white/10'}`}
               >
                 <div className="flex items-center gap-2">
-                  <input
-                    value={l.text}
-                    aria-label="Layer text"
-                    onChange={(e) => patch(l.id, { text: e.target.value })}
-                    className={`min-w-0 flex-1 bg-transparent px-2 py-1 outline-none ${l.sticker ? 'text-xl' : 'font-meme tracking-wide uppercase'}`}
-                  />
-                  {!l.sticker &&
-                    COLORS.map((c) => (
-                      <button
-                        key={c}
-                        aria-label={`Color ${c}`}
-                        onClick={() => patch(l.id, { color: c })}
-                        className={`h-5 w-5 shrink-0 rounded-full border border-white/40 ${l.color === c ? 'ring-2 ring-accent' : ''}`}
-                        style={{ background: c }}
-                      />
-                    ))}
+                  {l.sticker ? (
+                    <button
+                      aria-label={`Select ${sigilOf(l.text)?.name} sigil`}
+                      onClick={() => setSel(l.id)}
+                      className="flex min-w-0 flex-1 items-center gap-2 px-2 py-1 text-left font-mono text-xs uppercase"
+                    >
+                      <Sigil id={l.text} className="h-5 w-5" /> {sigilOf(l.text)?.name}
+                    </button>
+                  ) : (
+                    <input
+                      value={l.text}
+                      aria-label="Layer text"
+                      onChange={(e) => patch(l.id, { text: e.target.value })}
+                      className="min-w-0 flex-1 bg-transparent px-2 py-1 font-meme tracking-wide uppercase outline-none"
+                    />
+                  )}
+                  {COLORS.map((c) => (
+                    <button
+                      key={c}
+                      aria-label={`Color ${c}`}
+                      onClick={() => patch(l.id, { color: c })}
+                      className={`h-5 w-5 shrink-0 rounded-full border border-white/40 ${l.color === c ? 'ring-2 ring-accent' : ''}`}
+                      style={{ background: c }}
+                    />
+                  ))}
                   <button
                     aria-label="Remove layer"
-                    onClick={() => setState((s) => ({ ...s, layers: s.layers.filter((x) => x.id !== l.id) }))}
+                    onClick={() =>
+                      setState((s) => ({
+                        ...s,
+                        layers: s.layers.filter((x) => x.id !== l.id),
+                      }))
+                    }
                     className="rounded-full p-1.5 text-white/50 hover:bg-red-500/20 hover:text-red-400"
                   >
                     <Trash2 className="h-4 w-4" />
@@ -187,19 +231,38 @@ export function MemeEditor({ onDone }: { onDone: () => void }) {
             ))}
           </div>
           <div className="mt-2 flex flex-wrap items-center gap-1.5">
-            <Chip onClick={() => add({ text: 'new text', x: 0.5, y: 0.5, size: 100, color: '#ffffff' })}>
+            <Chip
+              onClick={() =>
+                add({
+                  text: 'new text',
+                  x: 0.5,
+                  y: 0.5,
+                  size: 100,
+                  color: '#ffffff',
+                })
+              }
+            >
               <span className="flex items-center gap-1">
                 <Plus className="h-3 w-3" /> Text
               </span>
             </Chip>
-            {STICKERS.map((e) => (
+            {SIGILS.map(({ id: e, name }) => (
               <button
                 key={e}
-                aria-label={`Add sticker ${e}`}
-                onClick={() => add({ text: e, x: 0.3 + Math.random() * 0.4, y: 0.3 + Math.random() * 0.4, size: 220, color: '#fff', sticker: true })}
-                className="rounded-xl p-1 text-xl transition hover:scale-125 hover:bg-white/10"
+                aria-label={`Add ${name} sigil`}
+                onClick={() =>
+                  add({
+                    text: e,
+                    x: 0.3 + Math.random() * 0.4,
+                    y: 0.3 + Math.random() * 0.4,
+                    size: 220,
+                    color: '#ffffff',
+                    sticker: true,
+                  })
+                }
+                className="rounded-xl p-1.5 transition hover:scale-125 hover:bg-white/10"
               >
-                {e}
+                <Sigil id={e} className="h-5 w-5" />
               </button>
             ))}
           </div>
@@ -216,7 +279,11 @@ export function MemeEditor({ onDone }: { onDone: () => void }) {
         <div className="flex justify-end">
           <PostButton
             onClick={() => {
-              addPost({ kind: 'meme', image: memeToDataURL(state, img), caption: caption.trim() })
+              addPost({
+                kind: 'meme',
+                image: memeToDataURL(state, img),
+                caption: caption.trim(),
+              })
               onDone()
             }}
           >

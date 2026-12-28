@@ -5,15 +5,21 @@ type PostBase = {
   createdAt: number
   author: string
   reactions: Record<string, number>
-  mine: string[]
+  mine: Record<string, number>
+  parents?: string[]
   own?: boolean
 }
+
+// One typing step: wait `dt` ms, keep the first `keep` characters, then append `add`.
+export type GhostOp = [dt: number, keep: number, add: string]
 
 export type ThoughtPost = PostBase & {
   kind: 'thought'
   text: string
   mood: string
   font: ThoughtFont
+  blend?: string
+  ghost?: GhostOp[]
 }
 
 export type MemePost = PostBase & {
@@ -28,7 +34,7 @@ export type Slide = {
   id: string
   mood: string
   text: string
-  emoji: string
+  sigil: string
   image?: string
 }
 

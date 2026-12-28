@@ -3,15 +3,7 @@ import { motion } from 'motion/react'
 import type { Story } from '../types'
 import { SlideView } from './SlideView'
 
-export function StoriesRail({
-  stories,
-  onOpen,
-  onCreate,
-}: {
-  stories: Story[]
-  onOpen: (id: string) => void
-  onCreate: () => void
-}) {
+export function StoriesRail({ stories, onOpen, onCreate }: { stories: Story[]; onOpen: (id: string) => void; onCreate: () => void }) {
   return (
     <div className="no-scrollbar -mx-5 flex gap-4 overflow-x-auto px-5 py-3">
       <button onClick={onCreate} className="group flex w-24 shrink-0 flex-col items-center gap-2" aria-label="Create story">
@@ -25,7 +17,12 @@ export function StoriesRail({
           key={s.id}
           initial={{ opacity: 0, y: 24, rotate: -6 }}
           animate={{ opacity: 1, y: 0, rotate: 0 }}
-          transition={{ delay: i * 0.06, type: 'spring', stiffness: 220, damping: 18 }}
+          transition={{
+            delay: i * 0.06,
+            type: 'spring',
+            stiffness: 220,
+            damping: 18,
+          }}
           whileHover={{ y: -8, rotate: i % 2 ? 3 : -3, scale: 1.05 }}
           whileTap={{ scale: 0.94 }}
           onClick={() => onOpen(s.id)}

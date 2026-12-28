@@ -2,14 +2,20 @@ import { ImagePlus, Plus, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { fileToDataURL } from '../lib/media'
 import { MOODS, uid } from '../lib/palette'
+import { SIGILS } from '../lib/sigils'
 import { useStore } from '../store'
 import type { Slide } from '../types'
+import { Sigil } from './Sigil'
 import { SlideView } from './SlideView'
 import { Label, MoodPicker, PostButton } from './ui'
 
-const EMOJI = ['', '✨', '🔥', '🌆', '🎧', '🍜', '🛹', '🫠', '💤', '🎉', '🌊', '🪩']
 const MAX_SLIDES = 8
-const blank = (n: number): Slide => ({ id: uid(), mood: MOODS[n % MOODS.length].id, text: '', emoji: '✨' })
+const blank = (n: number): Slide => ({
+  id: uid(),
+  mood: MOODS[n % MOODS.length].id,
+  text: '',
+  sigil: '',
+})
 
 export function StoryEditor({ onDone }: { onDone: () => void }) {
   const addStory = useStore((s) => s.addStory)
@@ -17,9 +23,8 @@ export function StoryEditor({ onDone }: { onDone: () => void }) {
   const [i, setI] = useState(0)
   const slide = slides[i]
   const patch = (p: Partial<Slide>) => setSlides((s) => s.map((x, n) => (n === i ? { ...x, ...p } : x)))
-  const [picked, setPicked] = useState<string[]>([])
   const hasContent = (s: Slide) => Boolean(s.text.trim() || s.image)
-  const filled = slides.filter((s) => hasContent(s) || (s.emoji && picked.includes(s.id)))
+  const filled = slides.filter((s) => hasContent(s) || s.sigil)
 
   return (
     <div className="grid gap-6 md:grid-cols-[auto_1fr]">
@@ -67,19 +72,16 @@ export function StoryEditor({ onDone }: { onDone: () => void }) {
         />
 
         <div>
-          <Label>Emoji</Label>
+          <Label>Sigil</Label>
           <div className="flex flex-wrap gap-1">
-            {EMOJI.map((e) => (
+            {['', ...SIGILS.map((s) => s.id)].map((e) => (
               <button
                 key={e}
-                aria-label={e ? `Emoji ${e}` : 'No emoji'}
-                onClick={() => {
-                  patch({ emoji: e })
-                  setPicked((p) => [...p, slide.id])
-                }}
-                className={`grid h-10 w-10 place-items-center rounded-xl text-xl transition hover:scale-110 ${slide.emoji === e ? 'bg-accent' : 'bg-white/5'}`}
+                aria-label={e ? `Sigil ${e}` : 'No sigil'}
+                onClick={() => patch({ sigil: e })}
+                className={`grid h-10 w-10 place-items-center rounded-xl transition hover:scale-110 ${slide.sigil === e ? 'bg-accent text-black' : 'bg-white/5'}`}
               >
-                {e || <span className="text-xs text-white/50">∅</span>}
+                {e ? <Sigil id={e} className="h-5 w-5" /> : <span className="text-xs text-white/50">none</span>}
               </button>
             ))}
           </div>

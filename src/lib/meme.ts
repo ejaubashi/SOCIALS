@@ -1,5 +1,6 @@
+import { drawSigil } from './sigils'
+
 export const SIZE = 1080
-const EMOJI_FONT = '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'
 
 export type Layer = {
   id: string
@@ -11,27 +12,35 @@ export type Layer = {
   sticker?: boolean
 }
 
-export type Template = { id: string; emoji: string; colors: [string, string] }
+export type Template = { id: string; sigil: string; colors: [string, string] }
 
 export const TEMPLATES: Template[] = [
-  { id: 'cry', emoji: '😭', colors: ['#38bdf8', '#1e1b4b'] },
-  { id: 'moai', emoji: '🗿', colors: ['#a8a29e', '#1c1917'] },
-  { id: 'clown', emoji: '🤡', colors: ['#fb7185', '#fde047'] },
-  { id: 'skull', emoji: '💀', colors: ['#3f3f46', '#09090b'] },
-  { id: 'frog', emoji: '🐸', colors: ['#bef264', '#166534'] },
-  { id: 'brain', emoji: '🧠', colors: ['#f0abfc', '#581c87'] },
-  { id: 'cat', emoji: '🐱', colors: ['#fdba74', '#7c2d12'] },
-  { id: 'fire', emoji: '🔥', colors: ['#fde047', '#b91c1c'] },
+  { id: 'drip', sigil: 'drip', colors: ['#38bdf8', '#1e1b4b'] },
+  { id: 'prism', sigil: 'prism', colors: ['#a8a29e', '#1c1917'] },
+  { id: 'bloom', sigil: 'bloom', colors: ['#fb7185', '#fde047'] },
+  { id: 'void', sigil: 'void', colors: ['#3f3f46', '#09090b'] },
+  { id: 'eye', sigil: 'eye', colors: ['#bef264', '#166534'] },
+  { id: 'orbit', sigil: 'orbit', colors: ['#f0abfc', '#581c87'] },
+  { id: 'moon', sigil: 'moon', colors: ['#fdba74', '#7c2d12'] },
+  { id: 'spark', sigil: 'spark', colors: ['#fde047', '#b91c1c'] },
 ]
 
 export const FILTERS = [
   { id: 'none', name: 'Clean', css: 'none' },
-  { id: 'fried', name: 'Deep fried', css: 'contrast(1.9) saturate(2.8) brightness(1.1)' },
+  {
+    id: 'fried',
+    name: 'Deep fried',
+    css: 'contrast(1.9) saturate(2.8) brightness(1.1)',
+  },
   { id: 'noir', name: 'Noir', css: 'grayscale(1) contrast(1.35)' },
   { id: 'vapor', name: 'Vapor', css: 'hue-rotate(240deg) saturate(1.7)' },
 ]
 
-export type MemeState = { template: string | null; filter: string; layers: Layer[] }
+export type MemeState = {
+  template: string | null
+  filter: string
+  layers: Layer[]
+}
 export type Box = { x: number; y: number; w: number; h: number }
 
 function drawTemplate(ctx: CanvasRenderingContext2D, t: Template) {
@@ -52,10 +61,8 @@ function drawTemplate(ctx: CanvasRenderingContext2D, t: Template) {
     ctx.fill()
   }
   ctx.restore()
-  ctx.font = `520px ${EMOJI_FONT}`
-  ctx.textAlign = 'center'
-  ctx.textBaseline = 'middle'
-  ctx.fillText(t.emoji, SIZE / 2, SIZE / 2 + 30)
+  drawSigil(ctx, t.sigil, SIZE / 2 + 14, SIZE / 2 + 14, 560, 'rgba(0,0,0,0.35)')
+  drawSigil(ctx, t.sigil, SIZE / 2, SIZE / 2, 560, 'rgba(255,255,255,0.92)')
 }
 
 function wrap(ctx: CanvasRenderingContext2D, text: string, max: number) {
@@ -74,11 +81,7 @@ function wrap(ctx: CanvasRenderingContext2D, text: string, max: number) {
   return out
 }
 
-export function renderMeme(
-  ctx: CanvasRenderingContext2D,
-  state: MemeState,
-  img: CanvasImageSource | null,
-): Record<string, Box> {
+export function renderMeme(ctx: CanvasRenderingContext2D, state: MemeState, img: CanvasImageSource | null): Record<string, Box> {
   const boxes: Record<string, Box> = {}
   ctx.save()
   ctx.clearRect(0, 0, SIZE, SIZE)
@@ -102,9 +105,14 @@ export function renderMeme(
     const cx = l.x * SIZE
     const cy = l.y * SIZE
     if (l.sticker) {
-      ctx.font = `${l.size}px ${EMOJI_FONT}`
-      ctx.fillText(l.text, cx, cy)
-      boxes[l.id] = { x: cx - l.size * 0.6, y: cy - l.size * 0.6, w: l.size * 1.2, h: l.size * 1.2 }
+      drawSigil(ctx, l.text, cx + l.size * 0.03, cy + l.size * 0.03, l.size, '#000')
+      drawSigil(ctx, l.text, cx, cy, l.size, l.color)
+      boxes[l.id] = {
+        x: cx - l.size * 0.6,
+        y: cy - l.size * 0.6,
+        w: l.size * 1.2,
+        h: l.size * 1.2,
+      }
       continue
     }
     ctx.font = `${l.size}px Anton, Impact, sans-serif`
@@ -120,7 +128,12 @@ export function renderMeme(
       ctx.strokeText(line, cx, top + i * lh)
       ctx.fillText(line, cx, top + i * lh)
     })
-    boxes[l.id] = { x: cx - w / 2 - 20, y: top - lh / 2, w: w + 40, h: lines.length * lh }
+    boxes[l.id] = {
+      x: cx - w / 2 - 20,
+      y: top - lh / 2,
+      w: w + 40,
+      h: lines.length * lh,
+    }
   }
   ctx.restore()
   return boxes

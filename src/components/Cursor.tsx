@@ -5,7 +5,13 @@ export function Cursor() {
   useEffect(() => {
     if (!matchMedia('(pointer: fine)').matches) return
     const el = ref.current!
-    let x = 0, y = 0, tx = 0, ty = 0, s = 1, ts = 1, raf = 0
+    let x = 0,
+      y = 0,
+      tx = 0,
+      ty = 0,
+      s = 1,
+      ts = 1,
+      raf = 0
     const move = (e: PointerEvent) => {
       tx = e.clientX
       ty = e.clientY

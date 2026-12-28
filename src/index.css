@@ -122,3 +122,32 @@ button {
     transform: none;
   }
 }
+
+.charge::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--color-accent);
+  opacity: 0.55;
+  transform: scaleX(0);
+  transform-origin: left;
+}
+.charge.charging::before {
+  transform: scaleX(1);
+  transition: transform 1.4s linear;
+}
+
+.caret {
+  display: inline-block;
+  width: 0.08em;
+  height: 0.9em;
+  margin-left: 0.06em;
+  vertical-align: -0.08em;
+  background: currentColor;
+  animation: blink 0.7s steps(2) infinite;
+}
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
