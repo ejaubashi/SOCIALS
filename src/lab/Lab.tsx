@@ -59,17 +59,13 @@ export default function Lab() {
       },
       toast: say,
       pick,
-      share(name, data) {
+      share(_name, data) {
         const url = `${location.origin}${location.pathname}#lab/${route().id}/${data}`
-        if (url.length < 6000 && navigator.clipboard) {
-          navigator.clipboard.writeText(url).then(
-            () => say('Link copied. Whoever opens it receives this object.'),
-            () => save(new Blob([data]), `${name}.txt`),
-          )
-        } else {
-          save(new Blob([data]), `${name}.txt`)
-          say('Saved as a file. The receiver loads it with Import.')
-        }
+        const copied = () => say('Link copied. Whoever opens it receives this object.')
+        // Without clipboard access the link is shown to be copied by hand.
+        const show = () => void prompt('Copy this link. Whoever opens it receives this object.', url)
+        if (navigator.clipboard) navigator.clipboard.writeText(url).then(copied, show)
+        else show()
       },
     }
     try {
@@ -86,6 +82,17 @@ export default function Lab() {
       core.current?.dispose()
       core.current = null
     }
+  }, [])
+
+  // A shared link opened while the Lab is already showing.
+  useEffect(() => {
+    const arrive = () => {
+      const r = route()
+      if (r.payload) core.current?.receive(r.id)
+      setId(r.id)
+    }
+    addEventListener('hashchange', arrive)
+    return () => removeEventListener('hashchange', arrive)
   }, [])
 
   useEffect(() => {

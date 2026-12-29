@@ -152,6 +152,7 @@ export class Core {
       audio: false,
       video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } },
     })
+    if (this.dead) return stream.getTracks().forEach((t) => t.stop())
     this.stop()
     this.stream = stream
     this.mirror = true
@@ -179,6 +180,12 @@ export class Core {
     this.params = params
     this.rebuild()
     this.track()
+  }
+
+  /** Forgets what an engine holds, so it reads the object in the link again. */
+  receive(id: string) {
+    this.keep.delete(id)
+    if (this.def?.id === id) this.rebuild()
   }
 
   /** (Re)creates the frame target and the engine at the current quality. */
