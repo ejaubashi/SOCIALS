@@ -135,6 +135,8 @@ function create(c: Ctx, w: number, h: number, host: Host, keep: Record<string, u
       const pastFeet = track[(hist.head - Math.round(delay) + FRAMES) % FRAMES]
 
       const clock = (now - s.start) * 15
+      // Nobody in view: the recording waits instead of filling the gap with one pose.
+      if (s.rec && !pose) s.start = now - s.rec.length / 26 / 15
       if (s.rec && pose) {
         // Sample at 15 Hz whatever the frame rate, so clips replay at true speed.
         while (s.rec.length / 26 < Math.min(clock, CLIP_FRAMES))
