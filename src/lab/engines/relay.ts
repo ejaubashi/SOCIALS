@@ -78,7 +78,8 @@ function create(c: Ctx, w: number, h: number, host: Host, keep: Record<string, u
     try {
       if (host.payload) {
         const j = unpackJson<Journey>(host.payload)
-        if (j.v !== 1 || !Array.isArray(j.ops) || !Array.isArray(j.who)) throw new Error('shape')
+        const op = (o: unknown) => Array.isArray(o) && o.length === 7 && o.every((v) => Number.isFinite(v)) && o[1] in KINDS && o[6] in MATS
+        if (j.v !== 1 || !Array.isArray(j.ops) || !Array.isArray(j.who) || !j.ops.every(op)) throw new Error('shape')
         init.j = { v: 1, who: j.who.map(String).slice(0, 64), ops: j.ops.slice(0, MAX) }
         init.pos = [aspect + 0.4, 0.9] // it flies in: you catch it
         init.shown = init.j.ops.length
