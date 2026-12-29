@@ -168,6 +168,9 @@ export default function App() {
         <div id="feed" className="mt-10 mb-6 flex flex-wrap items-center justify-between gap-4">
           <h2 className="font-display text-xl font-extrabold uppercase">The feed</h2>
           <span className="flex-1" />
+          <a href="#lab" className="glass flex items-center gap-2 rounded-full px-4 py-2.5 text-sm font-bold text-white/70 hover:text-accent">
+            <Sigil id="prism" /> Lab
+          </a>
           <button
             onClick={() => setOrbit(!orbit)}
             aria-pressed={orbit}
