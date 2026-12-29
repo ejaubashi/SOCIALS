@@ -1,6 +1,6 @@
 // 01 TIME//MATTER: every pixel carries its own clock. A painted "time map" (or
 // the tracked subject) decides how far into the past each pixel looks.
-import type { EngineDef, Frame, Params, Pointer } from '../core'
+import type { EngineDef, Frame, Host, Params, Pointer } from '../core'
 import type { Ctx } from '../gl'
 import { History, PAST } from '../history'
 
@@ -75,11 +75,15 @@ const TOOLS: Record<string, (amount: number) => [number, number, number, number]
   echo: (a) => [1, 0.08 + a * 0.92, 0, 1],
 }
 
-function create(c: Ctx, w: number, h: number) {
+function create(c: Ctx, w: number, h: number, _host: Host, kept: Record<string, unknown>) {
   const { gl } = c
   const hist = new History(c, w, h, FRAMES)
   const map = c.swap(w / 2, h / 2)
   const still = c.swap(w, h)
+  // Subject and world freeze a whole frame; it must not overwrite the painted patches.
+  const whole = c.swap(w, h)
+  c.carry(kept, 'map', map.read)
+  c.carry(kept, 'still', still.read)
   const plate = c.swap(w, h)
   const paint = c.prog(PAINT)
   const keep = c.prog(STILL)
@@ -89,6 +93,7 @@ function create(c: Ctx, w: number, h: number) {
   let strokes: [number, number][] = []
   let down = false
   let tool = ''
+  let scope = ''
   let grab = true
   let n = 0
 
@@ -104,8 +109,9 @@ function create(c: Ctx, w: number, h: number) {
       plate.flip()
 
       if (p.hand && f.pose) for (const i of [19, 20]) if (f.pose[i].v > 0.6) strokes.push([f.pose[i].x, f.pose[i].y])
-      if (tool !== p.tool) grab = true
+      if (tool !== p.tool || scope !== p.scope) grab = true
       tool = p.tool as string
+      scope = p.scope as string
       const region = p.scope === 'painted region'
       if (region) {
         for (const [x, y] of strokes) {
@@ -118,8 +124,8 @@ function create(c: Ctx, w: number, h: number) {
           }
         }
       } else if (grab || strokes.length) {
-        c.draw(still.write, keep, { still: still.read, cur: tex, brush: [0, 0, 0], aspect, all: 1 })
-        still.flip()
+        c.draw(whole.write, keep, { still: whole.read, cur: tex, brush: [0, 0, 0], aspect, all: 1 })
+        whole.flip()
       }
       grab = false
       strokes = []
@@ -130,7 +136,7 @@ function create(c: Ctx, w: number, h: number) {
         ...hist.uniforms,
         cur: tex,
         map: map.read,
-        still: still.read,
+        still: region ? still.read : whole.read,
         plate: plate.read,
         scope: region ? 0 : p.scope === 'subject' ? 1 : 2,
         phase: n++ % loop,
@@ -153,7 +159,8 @@ function create(c: Ctx, w: number, h: number) {
     },
     dispose() {
       hist.dispose()
-      c.free(map.read, map.write, still.read, still.write, plate.read, plate.write)
+      Object.assign(kept, { map: map.read, still: still.read })
+      c.free(map.write, still.write, whole.read, whole.write, plate.read, plate.write)
     },
   }
 }

@@ -1,6 +1,6 @@
 // 07 REALITY PHYSICS: the picture is treated as matter. Paint a region and it
 // obeys a different law there: it falls upwards, swirls, or turns liquid.
-import type { EngineDef, Frame, Params, Pointer } from '../core'
+import type { EngineDef, Frame, Host, Params, Pointer } from '../core'
 import type { Ctx } from '../gl'
 import { NOISE } from '../glsl'
 
@@ -14,7 +14,7 @@ void main(){
   float k = 1. - smoothstep(brush.z * .35, brush.z, length(d));
   vec4 v = value;
   if (swirl > .5) v.rg = normalize(vec2(-d.y, d.x) + 1e-5) * .5 + .5;
-  o = erase > .5 ? vec4(m.rgb, m.a * (1. - k)) : vec4(mix(m.rgb, v.rgb, k), max(m.a, k * v.a));
+  o = erase > .5 ? vec4(m.rg, m.ba * (1. - k)) : vec4(mix(m.rgb, v.rgb, k), max(m.a, k * v.a));
 }`
 
 // State: rg = how far each pixel of matter has been displaced, b = wave height, a = wave velocity (all biased by .5).
@@ -78,7 +78,7 @@ const LAWS: Record<string, [number, number, number, number]> = {
   liquid: [0.5, 0.5, 1, 1],
 }
 
-function create(c: Ctx, w: number, h: number) {
+function create(c: Ctx, w: number, h: number, _host: Host, kept: Record<string, unknown>) {
   const { gl } = c
   const aspect = w / h
   const [sw, sh] = [Math.round(w / 2), Math.round(h / 2)]
@@ -87,6 +87,7 @@ function create(c: Ctx, w: number, h: number) {
   c.clear(sim.read, 0.5, 0.5, 0.5, 0.5)
   c.clear(sim.write, 0.5, 0.5, 0.5, 0.5)
   const law = c.swap(sw, sh)
+  c.carry(kept, 'law', law.read)
   const prev = c.target(sw, sh)
   const paint = c.prog(PAINT)
   const step = c.prog(STEP)
@@ -137,7 +138,8 @@ function create(c: Ctx, w: number, h: number) {
       for (const t of [sim.read, sim.write]) c.clear(t, 0.5, 0.5, 0.5, 0.5)
     },
     dispose() {
-      c.free(sim.read, sim.write, law.read, law.write, prev)
+      kept.law = law.read
+      c.free(sim.read, sim.write, law.write, prev)
     },
   }
 }

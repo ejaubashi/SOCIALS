@@ -101,6 +101,18 @@ export class Ctx {
     gl.clear(gl.COLOR_BUFFER_BIT)
   }
 
+  private copy?: Prog
+
+  /** Moves what an earlier engine instance left in `keep[key]` into `to`, at whatever size `to` now has. */
+  carry(keep: Record<string, unknown>, key: string, to: Target) {
+    const from = keep[key] as Target | undefined
+    delete keep[key]
+    if (!from || !this.live.has(from)) return
+    this.copy ??= this.prog('uniform sampler2D src; in vec2 uv; out vec4 o; void main(){ o = texture(src, uv); }')
+    this.draw(to, this.copy, { src: from })
+    this.free(from)
+  }
+
   free(...texes: (Tex | Target | undefined)[]) {
     for (const x of texes) {
       if (!x || !this.live.delete(x)) continue
